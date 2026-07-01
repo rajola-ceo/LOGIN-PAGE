@@ -1,0 +1,1571 @@
+<!--Qonvo Connect — Login / Register (single-file build)-->
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="description" content="Login to Qonvo - Chat without limits">
+<title>Qonvo</title>
+
+<link rel="preconnect" href="https://fonts.gstatic.com">
+<link href="https://fonts.googleapis.com/css2?family=Roboto:wght@300;400;500;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+
+<style>
+/* ===================================================================
+   THEME VARIABLES — gold is the dominant accent in BOTH themes
+   =================================================================== */
+:root,
+html[data-theme="dark"] {
+    --primary: #F5C542;
+    --primary-dark: #D9A912;
+    --primary-light: #FBE08A;
+    --on-primary: #121212;
+
+    --bg-start: #0A0A0A;
+    --bg-end: #121212;
+    --container-start: #141414;
+    --container-end: #1C1C1C;
+
+    --text: #FFFFFF;
+    --text-light: #C9C0A8;
+    --border-color: #3A3A3A;
+    --input-bg: rgba(255, 255, 255, 0.04);
+    --card-shadow: rgba(0, 0, 0, 0.6);
+    --overlay: rgba(0, 0, 0, 0.75);
+
+    --error: #ff5555;
+    --success: #00C851;
+    --info: #33b5e5;
+}
+
+html[data-theme="light"] {
+    --primary: #C99400;
+    --primary-dark: #A87A00;
+    --primary-light: #F5C542;
+    --on-primary: #121212;
+
+    --bg-start: #FFFDF6;
+    --bg-end: #F3ECD8;
+    --container-start: #FFFFFF;
+    --container-end: #FBF6E8;
+
+    --text: #1A1A1A;
+    --text-light: #6E6247;
+    --border-color: #E3D9B8;
+    --input-bg: rgba(0, 0, 0, 0.03);
+    --card-shadow: rgba(120, 100, 40, 0.18);
+    --overlay: rgba(20, 16, 4, 0.55);
+
+    --error: #d63b3b;
+    --success: #1c9c50;
+    --info: #1f8fb5;
+}
+
+* { box-sizing: border-box; margin: 0; padding: 0; }
+
+body {
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    min-height: 100vh;
+    font-family: 'Roboto', sans-serif;
+    background: linear-gradient(135deg, var(--bg-start), var(--bg-end));
+    color: var(--text);
+    position: relative;
+    overflow-x: hidden;
+    transition: background 0.4s ease, color 0.4s ease;
+}
+
+/* ===================== Focus visibility (accessibility improvement) ===================== */
+a:focus-visible,
+button:focus-visible,
+input:focus-visible,
+select:focus-visible,
+[role="button"]:focus-visible,
+label.btn-upload:focus-visible,
+label.avatar-choice-btn:focus-visible {
+    outline: 2px solid var(--primary);
+    outline-offset: 2px;
+    border-radius: 6px;
+}
+
+/* ===================== Theme Toggle ===================== */
+.theme-toggle {
+    position: fixed;
+    top: 20px;
+    right: 20px;
+    z-index: 30000;
+    width: 44px;
+    height: 44px;
+    border-radius: 50%;
+    border: 2px solid var(--border-color);
+    background: var(--container-start);
+    color: var(--primary);
+    font-size: 18px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    transition: all 0.3s ease;
+    box-shadow: 0 4px 14px var(--card-shadow);
+}
+.theme-toggle:hover {
+    transform: translateY(-2px) rotate(15deg);
+    border-color: var(--primary);
+}
+
+/* ===================== Animated Background ===================== */
+.bg-animation {
+    position: fixed;
+    top: 0; left: 0; width: 100%; height: 100%;
+    z-index: 0;
+    overflow: hidden;
+}
+.circle {
+    position: absolute;
+    border-radius: 50%;
+    background: rgba(245, 197, 66, 0.10);
+    animation: float 20s infinite;
+}
+html[data-theme="light"] .circle {
+    background: rgba(201, 148, 0, 0.10);
+}
+.circle-1 { width: 500px; height: 500px; top: -250px; right: -100px; animation-delay: 0s; }
+.circle-2 { width: 400px; height: 400px; bottom: -200px; left: -100px; animation-delay: 5s; }
+.circle-3 { width: 300px; height: 300px; top: 50%; left: 50%; transform: translate(-50%, -50%); animation-delay: 10s; }
+.circle-4 { width: 220px; height: 220px; bottom: 10%; right: 10%; animation-delay: 7s; }
+
+@keyframes float {
+    0%, 100% { transform: translate(0, 0) scale(1); }
+    25% { transform: translate(50px, 50px) scale(1.1); }
+    50% { transform: translate(0, 100px) scale(1); }
+    75% { transform: translate(-50px, 50px) scale(0.9); }
+}
+
+/* ===================== Container / Glassmorphism ===================== */
+.container {
+    position: relative;
+    z-index: 1;
+    width: 420px;
+    max-width: 95%;
+    background: linear-gradient(145deg, var(--container-start), var(--container-end));
+    padding: 40px 30px;
+    border-radius: 20px;
+    box-shadow: 0 12px 35px var(--card-shadow);
+    opacity: 0;
+    transform: translateY(20px);
+    transition: opacity 0.5s ease, transform 0.5s ease, background 0.4s ease;
+    border: 1px solid rgba(245, 197, 66, 0.18);
+    backdrop-filter: blur(10px);
+    margin: 30px 0;
+}
+.container.show { opacity: 1; transform: translateY(0); }
+
+/* ===================== Logo ===================== */
+.logo-container { text-align: center; margin-bottom: 20px; }
+.logo-icon { font-size: 46px; color: var(--primary); margin-bottom: 8px; animation: bounce 2s infinite; }
+@keyframes bounce { 0%, 100% { transform: translateY(0);} 50% { transform: translateY(-10px);} }
+
+h1 {
+    text-align: center;
+    font-weight: 500;
+    font-size: 26px;
+    margin-bottom: 5px;
+    background: linear-gradient(135deg, var(--text), var(--primary-light));
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    text-shadow: 0 2px 10px rgba(245, 197, 66, 0.25);
+}
+.tagline { text-align: center; color: var(--text-light); font-size: 13px; margin-bottom: 18px; opacity: 0.85; }
+
+/* ===================== Tabs ===================== */
+.auth-tabs {
+    display: flex;
+    background: var(--input-bg);
+    border: 1px solid var(--border-color);
+    border-radius: 14px;
+    padding: 4px;
+    margin-bottom: 20px;
+}
+.auth-tab {
+    flex: 1;
+    text-align: center;
+    padding: 10px;
+    border-radius: 10px;
+    cursor: pointer;
+    font-weight: 500;
+    font-size: 14px;
+    color: var(--text-light);
+    transition: all 0.3s ease;
+    user-select: none;
+}
+.auth-tab.active {
+    background: linear-gradient(135deg, var(--primary), var(--primary-dark));
+    color: var(--on-primary);
+    box-shadow: 0 4px 12px rgba(245, 197, 66, 0.35);
+}
+
+.form-panel { display: none; }
+.form-panel.active { display: block; }
+
+/* ===================== Form Controls / Floating Labels ===================== */
+.form-control { position: relative; margin: 22px 0 26px; }
+
+.form-control input,
+.form-control select,
+.country-code {
+    width: 100%;
+    background: var(--input-bg);
+    border: 2px solid var(--border-color);
+    border-radius: 12px;
+    padding: 15px 15px 15px 45px;
+    font-size: 16px;
+    color: var(--text);
+    transition: all 0.3s ease;
+    font-family: inherit;
+}
+.form-control input:focus,
+.country-code:focus {
+    outline: none;
+    border-color: var(--primary);
+    box-shadow: 0 0 0 4px rgba(245, 197, 66, 0.18);
+    background: rgba(245, 197, 66, 0.06);
+}
+.form-control input:invalid:not(:placeholder-shown) { border-color: var(--error); }
+.form-control input[aria-invalid="true"] { border-color: var(--error); }
+
+.form-control label {
+    position: absolute;
+    top: 15px;
+    left: 45px;
+    pointer-events: none;
+    color: var(--text-light);
+    transition: all 0.3s ease;
+}
+.form-control label span {
+    display: inline-block;
+    font-size: 16px;
+    min-width: 5px;
+    transition: 0.3s cubic-bezier(0.68, -0.55, 0.265, 1.55);
+}
+.form-control input:focus ~ label,
+.form-control input:valid ~ label {
+    transform: translateY(-35px) translateX(-35px);
+    font-size: 12px;
+    color: var(--primary);
+    background: var(--container-start);
+    padding: 0 8px;
+    border-radius: 10px;
+}
+.form-control input:focus ~ label span,
+.form-control input:valid ~ label span {
+    transform: translateY(-3px) scale(0.9);
+    color: var(--primary);
+}
+
+.input-icon {
+    position: absolute;
+    left: 15px;
+    top: 50%;
+    transform: translateY(-50%);
+    color: var(--text-light);
+    font-size: 18px;
+    transition: all 0.3s ease;
+    z-index: 2;
+}
+.form-control input:focus ~ .input-icon,
+.country-code:focus ~ .input-icon { color: var(--primary); }
+
+.field-hint {
+    display: block;
+    font-size: 11px;
+    color: var(--text-light);
+    margin-top: 5px;
+    padding-left: 10px;
+}
+
+/* Phone group */
+.phone-input-group { display: flex; gap: 10px; position: relative; }
+.country-code {
+    width: 130px;
+    padding: 15px 30px 15px 15px;
+    cursor: pointer;
+    appearance: none;
+    -webkit-appearance: none;
+    background-image: url("data:image/svg+xml;charset=UTF-8,%3csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='%23F5C542'%3e%3cpath d='M7 10l5 5 5-5z'/%3e%3c/svg%3e");
+    background-repeat: no-repeat;
+    background-position: right 10px center;
+    background-size: 20px;
+    font-size: 14px;
+}
+.country-code option { background: var(--container-start); color: var(--text); padding: 10px; }
+.phone-input-wrapper { flex: 1; position: relative; }
+.phone-input-wrapper input { width: 100%; padding: 15px 15px 15px 45px; }
+
+/* Password strength / confirm */
+.toggle-visibility {
+    position: absolute;
+    right: 15px;
+    top: 50%;
+    transform: translateY(-50%);
+    color: var(--text-light);
+    cursor: pointer;
+    z-index: 2;
+    font-size: 16px;
+}
+.toggle-visibility:hover { color: var(--primary); }
+
+/* Checkbox (accept terms) */
+.checkbox-row {
+    display: flex;
+    align-items: flex-start;
+    gap: 10px;
+    margin: 14px 0 20px;
+    font-size: 13px;
+    color: var(--text-light);
+}
+.checkbox-row input[type="checkbox"] {
+    width: 18px;
+    height: 18px;
+    margin-top: 2px;
+    accent-color: var(--primary);
+    cursor: pointer;
+    flex-shrink: 0;
+}
+.checkbox-row a { color: var(--primary); text-decoration: none; }
+.checkbox-row a:hover { text-decoration: underline; }
+
+/* Profile picture uploader */
+.avatar-upload {
+    display: flex;
+    align-items: center;
+    gap: 16px;
+    margin: 10px 0 22px;
+}
+.avatar-preview {
+    width: 68px;
+    height: 68px;
+    border-radius: 50%;
+    object-fit: cover;
+    border: 2px solid var(--primary);
+    background: var(--input-bg);
+    flex-shrink: 0;
+    box-shadow: 0 4px 12px rgba(245, 197, 66, 0.25);
+    transition: transform 0.3s ease;
+}
+.avatar-preview:hover { transform: scale(1.05); }
+.avatar-upload-actions { display: flex; flex-direction: column; gap: 6px; }
+.avatar-upload-actions span { font-size: 12px; color: var(--text-light); }
+.btn-upload {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    background: var(--input-bg);
+    border: 2px solid var(--border-color);
+    color: var(--text);
+    padding: 8px 14px;
+    border-radius: 10px;
+    font-size: 13px;
+    cursor: pointer;
+    transition: all 0.3s ease;
+    width: fit-content;
+}
+.btn-upload:hover { border-color: var(--primary); color: var(--primary); }
+.avatar-upload input[type="file"] { display: none; }
+
+/* Error messages */
+.error-message {
+    color: var(--error);
+    font-size: 12px;
+    margin-top: 5px;
+    display: block;
+    padding-left: 10px;
+    animation: shake 0.3s ease;
+}
+@keyframes shake { 0%, 100% { transform: translateX(0);} 25% { transform: translateX(-5px);} 75% { transform: translateX(5px);} }
+
+/* ===================== Buttons (ripple) ===================== */
+.btn {
+    width: 100%;
+    background: linear-gradient(135deg, var(--primary), var(--primary-dark));
+    border: none;
+    border-radius: 14px;
+    padding: 14px;
+    color: var(--on-primary);
+    font-size: 16px;
+    font-weight: 600;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 10px;
+    font-family: inherit;
+    transition: all 0.3s ease;
+    box-shadow: 0 4px 12px rgba(245, 197, 66, 0.35);
+    position: relative;
+    overflow: hidden;
+}
+.btn::before {
+    content: '';
+    position: absolute;
+    top: 50%; left: 50%;
+    width: 0; height: 0;
+    border-radius: 50%;
+    background: rgba(255, 255, 255, 0.25);
+    transform: translate(-50%, -50%);
+    transition: width 0.6s, height 0.6s;
+}
+.btn:hover::before { width: 300px; height: 300px; }
+.btn:hover { transform: translateY(-2px); box-shadow: 0 6px 18px rgba(245, 197, 66, 0.55); }
+.btn:active { transform: translateY(0); }
+.btn:focus { outline: 2px solid var(--primary); outline-offset: 2px; }
+.btn:disabled { opacity: 0.6; cursor: not-allowed; transform: none !important; }
+
+.btn-loader {
+    width: 20px; height: 20px;
+    border: 3px solid var(--on-primary);
+    border-top-color: transparent;
+    border-radius: 50%;
+    animation: spin 0.8s linear infinite;
+}
+@keyframes spin { to { transform: rotate(360deg); } }
+
+/* Divider */
+.divider { text-align: center; margin: 20px 0; position: relative; }
+.divider::before, .divider::after {
+    content: ''; position: absolute; top: 50%;
+    width: calc(50% - 70px); height: 1px;
+    background: rgba(245, 197, 66, 0.25);
+}
+.divider::before { left: 0; }
+.divider::after { right: 0; }
+.divider span { background: var(--container-start); padding: 0 15px; color: var(--text-light); font-size: 13px; }
+
+/* Google button */
+.google-btn {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 10px;
+    width: 100%;
+    padding: 12px;
+    background: var(--text) ;
+    color: #333;
+    border: 1px solid var(--border-color);
+    border-radius: 30px;
+    font-size: 15px;
+    font-weight: 500;
+    cursor: pointer;
+    transition: all 0.3s ease;
+    margin: 6px 0;
+    position: relative;
+    overflow: hidden;
+}
+html[data-theme="dark"] .google-btn { background: #ffffff; color: #333; }
+.google-btn::before {
+    content: '';
+    position: absolute;
+    top: 50%; left: 50%;
+    width: 0; height: 0;
+    border-radius: 50%;
+    background: rgba(0,0,0,0.08);
+    transform: translate(-50%, -50%);
+    transition: width 0.5s, height 0.5s;
+}
+.google-btn:hover::before { width: 260px; height: 260px; }
+.google-btn:hover { transform: translateY(-2px); box-shadow: 0 4px 14px var(--card-shadow); }
+.google-btn i { color: #4285f4; font-size: 20px; }
+
+.btn-phone {
+    width: 100%;
+    padding: 12px;
+    background: transparent;
+    border: 2px solid var(--border-color);
+    border-radius: 14px;
+    color: var(--text);
+    font-size: 15px;
+    cursor: pointer;
+    transition: all 0.3s ease;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 10px;
+    margin-top: 8px;
+}
+.btn-phone:hover { border-color: var(--primary); color: var(--primary); transform: translateY(-2px); background: rgba(245, 197, 66, 0.06); }
+
+/* Message */
+#message {
+    margin-top: 15px;
+    text-align: center;
+    font-size: 14px;
+    padding: 10px;
+    border-radius: 10px;
+    animation: fadeIn 0.3s ease;
+    display: none;
+}
+.message-success { background: rgba(0, 200, 81, 0.1); color: var(--success); border: 1px solid var(--success); }
+.message-error { background: rgba(255, 85, 85, 0.1); color: var(--error); border: 1px solid var(--error); }
+.message-info { background: rgba(51, 181, 229, 0.1); color: var(--info); border: 1px solid var(--info); }
+@keyframes fadeIn { from { opacity: 0; transform: translateY(-10px);} to { opacity: 1; transform: translateY(0);} }
+
+.text { margin-top: 18px; font-weight: 300; font-size: 13px; text-align: center; color: var(--text-light); }
+.text a { text-decoration: none; color: var(--primary); font-weight: 500; transition: all 0.3s ease; }
+.text a:hover { text-decoration: underline; color: var(--primary-light); }
+
+.footer-links { display: flex; justify-content: center; gap: 15px; margin-top: 22px; padding-top: 15px; border-top: 1px solid rgba(245, 197, 66, 0.15); }
+.footer-links a { color: var(--text-light); text-decoration: none; font-size: 12px; transition: all 0.3s ease; }
+.footer-links a:hover { color: var(--primary); }
+
+/* ===================== Modals ===================== */
+.modal {
+    display: none;
+    position: fixed;
+    top: 0; left: 0; width: 100%; height: 100%;
+    background: var(--overlay);
+    z-index: 10000;
+    align-items: center;
+    justify-content: center;
+    backdrop-filter: blur(5px);
+}
+.modal-content {
+    background: linear-gradient(145deg, var(--container-start), var(--container-end));
+    padding: 30px;
+    border-radius: 20px;
+    max-width: 400px;
+    width: 90%;
+    position: relative;
+    border: 1px solid var(--border-color);
+    animation: modalSlideIn 0.3s ease;
+}
+@keyframes modalSlideIn { from { opacity: 0; transform: translateY(-30px);} to { opacity: 1; transform: translateY(0);} }
+.close-modal { position: absolute; top: 15px; right: 20px; font-size: 28px; color: var(--text-light); cursor: pointer; transition: all 0.3s ease; }
+.close-modal:hover { color: var(--error); transform: rotate(90deg); }
+.modal-content h2 { color: var(--primary); margin-bottom: 10px; display: flex; align-items: center; gap: 10px; font-size: 22px; }
+.modal-content p { color: var(--text-light); margin-bottom: 20px; font-size: 14px; }
+
+.otp-section { margin-top: 20px; display: flex; gap: 10px; }
+.otp-section input { flex: 1; padding: 12px; background: var(--input-bg); border: 2px solid var(--border-color); border-radius: 10px; color: var(--text); font-size: 16px; text-align: center; letter-spacing: 5px; }
+.otp-section input:focus { outline: none; border-color: var(--primary); }
+
+.btn-secondary { background: transparent; color: var(--text); border: 2px solid var(--border-color); padding: 12px 20px; border-radius: 10px; cursor: pointer; transition: all 0.3s ease; }
+.btn-secondary:hover { border-color: var(--primary); color: var(--primary); }
+
+/* Google profile-complete modal specific */
+.google-avatar-row { display: flex; justify-content: center; margin-bottom: 16px; }
+.google-avatar-row img {
+    width: 84px; height: 84px; border-radius: 50%;
+    object-fit: cover; border: 3px solid var(--primary);
+    box-shadow: 0 6px 18px rgba(245, 197, 66, 0.3);
+}
+.avatar-choice-row { display: flex; gap: 10px; justify-content: center; margin: 10px 0 20px; }
+.avatar-choice-btn {
+    flex: 1;
+    padding: 10px;
+    border-radius: 10px;
+    border: 2px solid var(--border-color);
+    background: var(--input-bg);
+    color: var(--text);
+    font-size: 13px;
+    cursor: pointer;
+    transition: all 0.3s ease;
+    text-align: center;
+}
+.avatar-choice-btn.active,
+.avatar-choice-btn:hover { border-color: var(--primary); color: var(--primary); }
+
+/* ===================== Loader Overlay ===================== */
+.loader-overlay {
+    display: none;
+    position: fixed;
+    top: 0; left: 0; width: 100%; height: 100%;
+    background: var(--overlay);
+    z-index: 20000;
+    align-items: center;
+    justify-content: center;
+    flex-direction: column;
+    backdrop-filter: blur(5px);
+}
+.loader-dots span {
+    display: inline-block;
+    width: 15px; height: 15px;
+    margin: 0 5px;
+    background: var(--primary);
+    border-radius: 50%;
+    animation: dotPulse 1.2s infinite ease-in-out;
+}
+.loader-dots span:nth-child(2) { animation-delay: 0.2s; }
+.loader-dots span:nth-child(3) { animation-delay: 0.4s; }
+@keyframes dotPulse { 0%, 80%, 100% { transform: scale(0); opacity: 0.3; } 40% { transform: scale(1); opacity: 1; } }
+.loader-overlay p { color: var(--primary); margin-top: 15px; font-weight: 500; }
+
+/* ===================== Toasts ===================== */
+.toast-container { position: fixed; bottom: 30px; left: 50%; transform: translateX(-50%); z-index: 15000; pointer-events: none; }
+.toast {
+    background: var(--primary);
+    color: var(--on-primary);
+    padding: 12px 24px;
+    border-radius: 50px;
+    font-weight: 600;
+    margin-top: 10px;
+    opacity: 0;
+    transform: translateY(20px);
+    transition: all 0.3s ease;
+    box-shadow: 0 5px 20px rgba(245, 197, 66, 0.35);
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    pointer-events: auto;
+    max-width: 300px;
+}
+.toast.show { opacity: 1; transform: translateY(0); }
+.toast i { font-size: 20px; }
+
+/* ===================== Screen-reader only utility (new — used for status text, doesn't change visuals) ===================== */
+.sr-only {
+    position: absolute;
+    width: 1px; height: 1px;
+    padding: 0; margin: -1px;
+    overflow: hidden;
+    clip: rect(0, 0, 0, 0);
+    white-space: nowrap;
+    border: 0;
+}
+
+/* ===================== Responsive ===================== */
+@media (max-width: 420px) {
+    .container { width: 95%; padding: 25px 15px; }
+    h1 { font-size: 22px; }
+    .form-control label span, .form-control input, .country-code { font-size: 14px; }
+    .form-control input:focus ~ label, .form-control input:valid ~ label { transform: translateY(-32px) translateX(-30px); font-size: 11px; }
+    .phone-input-group { flex-direction: column; gap: 5px; }
+    .country-code { width: 100%; }
+    .btn { font-size: 14px; padding: 12px; }
+    .modal-content { padding: 20px; }
+    .otp-section { flex-direction: column; }
+    .theme-toggle { top: 12px; right: 12px; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    * { animation-duration: 0.01ms !important; animation-iteration-count: 1 !important; transition-duration: 0.01ms !important; }
+}
+
+::-webkit-scrollbar { width: 8px; }
+::-webkit-scrollbar-track { background: var(--bg-start); }
+::-webkit-scrollbar-thumb { background: var(--border-color); border-radius: 4px; }
+::-webkit-scrollbar-thumb:hover { background: var(--primary); }
+</style>
+</head>
+<body>
+
+<!-- Theme toggle -->
+<button type="button" class="theme-toggle" id="themeToggle" aria-label="Switch to light theme" aria-pressed="false">
+    <i class="fas fa-moon" id="themeIcon" aria-hidden="true"></i>
+</button>
+
+<!-- Animated Background -->
+<div class="bg-animation" aria-hidden="true">
+    <div class="circle circle-1"></div>
+    <div class="circle circle-2"></div>
+    <div class="circle circle-3"></div>
+    <div class="circle circle-4"></div>
+</div>
+
+<div class="container">
+    <div class="logo-container">
+        <i class="fas fa-comment-dots logo-icon" aria-hidden="true"></i>
+        <h1>Qonvo</h1>
+        <p class="tagline">Chat Without Limits</p>
+    </div>
+
+    <!-- Login / Register tabs -->
+    <div class="auth-tabs" role="tablist" aria-label="Authentication mode">
+        <div class="auth-tab active" id="tabLogin" data-target="loginPanel" role="tab" tabindex="0" aria-selected="true" aria-controls="loginPanel">Login</div>
+        <div class="auth-tab" id="tabRegister" data-target="registerPanel" role="tab" tabindex="0" aria-selected="false" aria-controls="registerPanel">Register</div>
+    </div>
+
+    <!-- ===================== LOGIN PANEL ===================== -->
+    <div class="form-panel active" id="loginPanel" role="tabpanel" aria-labelledby="tabLogin">
+        <form id="loginForm" novalidate>
+            <div class="form-control">
+                <input type="email" id="loginEmail" required autocomplete="email" aria-label="Email" aria-describedby="loginEmailError">
+                <label aria-hidden="true"><span>E</span><span>m</span><span>a</span><span>i</span><span>l</span></label>
+                <i class="fas fa-envelope input-icon" aria-hidden="true"></i>
+                <span id="loginEmailError" class="error-message" role="alert" aria-live="polite"></span>
+            </div>
+
+            <div class="form-control">
+                <input type="password" id="loginPassword" required autocomplete="current-password" aria-label="Password" aria-describedby="loginPasswordError">
+                <label aria-hidden="true"><span>P</span><span>a</span><span>s</span><span>s</span><span>w</span><span>o</span><span>r</span><span>d</span></label>
+                <i class="fas fa-lock input-icon" aria-hidden="true"></i>
+                <i class="fas fa-eye toggle-visibility" data-target="loginPassword" role="button" tabindex="0" aria-label="Show password" aria-pressed="false"></i>
+                <span id="loginPasswordError" class="error-message" role="alert" aria-live="polite"></span>
+            </div>
+
+            <button type="submit" class="btn btn-primary" id="loginSubmitBtn">
+                <i class="fas fa-sign-in-alt" aria-hidden="true"></i>
+                <span>Login</span>
+                <div class="btn-loader" style="display: none;" aria-hidden="true"></div>
+            </button>
+        </form>
+    </div>
+
+    <!-- ===================== REGISTER PANEL ===================== -->
+    <div class="form-panel" id="registerPanel" role="tabpanel" aria-labelledby="tabRegister">
+        <form id="registerForm" novalidate>
+            <!-- Profile picture -->
+            <div class="avatar-upload">
+                <img id="regAvatarPreview" class="avatar-preview" src="" alt="Your profile picture preview" loading="lazy">
+                <div class="avatar-upload-actions">
+                    <label class="btn-upload" for="regProfilePic" tabindex="0">
+                        <i class="fas fa-camera" aria-hidden="true"></i> Choose photo
+                    </label>
+                    <input type="file" id="regProfilePic" accept="image/*" aria-label="Upload profile picture">
+                    <span>Optional — a default avatar is used if skipped</span>
+                </div>
+            </div>
+
+            <div class="form-control">
+                <input type="text" id="regUsername" required autocomplete="username" minlength="3" maxlength="24" aria-label="Username" aria-describedby="regUsernameError">
+                <label aria-hidden="true"><span>U</span><span>s</span><span>e</span><span>r</span><span>n</span><span>a</span><span>m</span><span>e</span></label>
+                <i class="fas fa-user input-icon" aria-hidden="true"></i>
+                <span id="regUsernameError" class="error-message" role="alert" aria-live="polite"></span>
+            </div>
+
+            <div class="form-control">
+                <input type="email" id="regEmail" required autocomplete="email" aria-label="Email" aria-describedby="regEmailError">
+                <label aria-hidden="true"><span>E</span><span>m</span><span>a</span><span>i</span><span>l</span></label>
+                <i class="fas fa-envelope input-icon" aria-hidden="true"></i>
+                <span id="regEmailError" class="error-message" role="alert" aria-live="polite"></span>
+            </div>
+
+            <div class="form-control">
+                <input type="password" id="regPassword" required autocomplete="new-password" minlength="6" aria-label="Password" aria-describedby="regPasswordError">
+                <label aria-hidden="true"><span>P</span><span>a</span><span>s</span><span>s</span><span>w</span><span>o</span><span>r</span><span>d</span></label>
+                <i class="fas fa-lock input-icon" aria-hidden="true"></i>
+                <i class="fas fa-eye toggle-visibility" data-target="regPassword" role="button" tabindex="0" aria-label="Show password" aria-pressed="false"></i>
+                <span id="regPasswordError" class="error-message" role="alert" aria-live="polite"></span>
+            </div>
+
+            <div class="form-control">
+                <input type="password" id="regConfirmPassword" required autocomplete="new-password" aria-label="Confirm password" aria-describedby="regConfirmPasswordError">
+                <label aria-hidden="true"><span>C</span><span>o</span><span>n</span><span>f</span><span>i</span><span>r</span><span>m</span> <span>P</span><span>a</span><span>s</span><span>s</span><span>w</span><span>o</span><span>r</span><span>d</span></label>
+                <i class="fas fa-lock input-icon" aria-hidden="true"></i>
+                <i class="fas fa-eye toggle-visibility" data-target="regConfirmPassword" role="button" tabindex="0" aria-label="Show password" aria-pressed="false"></i>
+                <span id="regConfirmPasswordError" class="error-message" role="alert" aria-live="polite"></span>
+            </div>
+
+            <div class="form-control">
+                <div class="phone-input-group">
+                    <select id="regCountryCode" class="country-code" required aria-label="Country code">
+                        <option value="" disabled selected>🌍 Code</option>
+                    </select>
+                    <div class="phone-input-wrapper">
+                        <input type="tel" id="regPhone" required autocomplete="tel-national" inputmode="numeric" aria-label="Phone number" aria-describedby="regPhoneError">
+                        <i class="fas fa-phone input-icon" aria-hidden="true"></i>
+                    </div>
+                </div>
+                <span id="regPhoneError" class="error-message" role="alert" aria-live="polite"></span>
+            </div>
+
+            <div class="checkbox-row">
+                <input type="checkbox" id="regAcceptTerms" aria-describedby="regTermsError">
+                <label for="regAcceptTerms">I agree to Qonvo's <a href="#">Terms of Service</a> and <a href="#">Privacy Policy</a></label>
+            </div>
+            <span id="regTermsError" class="error-message" role="alert" aria-live="polite"></span>
+
+            <button type="submit" class="btn btn-primary" id="registerSubmitBtn">
+                <i class="fas fa-user-plus" aria-hidden="true"></i>
+                <span>Create Account</span>
+                <div class="btn-loader" style="display: none;" aria-hidden="true"></div>
+            </button>
+        </form>
+    </div>
+
+    <!-- Message Display -->
+    <p id="message" role="status" aria-live="polite"></p>
+
+    <!-- Divider -->
+    <div class="divider"><span>Or continue with</span></div>
+
+    <div class="google-login-wrapper">
+        <button type="button" onclick="window.handleGoogleLogin()" class="google-btn">
+            <i class="fab fa-google" aria-hidden="true"></i>
+            <span>Continue with Google</span>
+        </button>
+    </div>
+
+    <div class="alt-login">
+        <button type="button" class="btn-phone" onclick="showPhoneLogin()">
+            <i class="fas fa-mobile-alt" aria-hidden="true"></i>
+            <span>Phone Login</span>
+        </button>
+    </div>
+
+    <div class="footer-links">
+        <a href="#">Terms of Service</a>
+        <a href="#">Privacy Policy</a>
+        <a href="#">Help</a>
+    </div>
+</div>
+
+<!-- ===================== Phone Login Modal (UI only, not wired up yet) ===================== -->
+<div id="phoneModal" class="modal" role="dialog" aria-modal="true" aria-labelledby="phoneModalTitle">
+    <div class="modal-content">
+        <span class="close-modal" id="phoneModalClose" role="button" tabindex="0" aria-label="Close phone login dialog">&times;</span>
+        <h2 id="phoneModalTitle"><i class="fas fa-mobile-alt" aria-hidden="true"></i> Phone Login</h2>
+        <p>Enter your phone number to receive a verification code. (Phone auth UI is ready — backend wiring lands in a future update.)</p>
+
+        <div class="modal-form">
+            <div class="form-control">
+                <div class="phone-input-group">
+                    <select id="modalCountryCode" class="country-code" aria-label="Country code"></select>
+                    <input type="tel" id="modalPhone" placeholder="Phone number" inputmode="numeric" aria-label="Phone number">
+                </div>
+            </div>
+
+            <div id="recaptcha-container"></div>
+
+            <button type="button" class="btn btn-primary" onclick="sendOTP()">
+                <i class="fas fa-paper-plane" aria-hidden="true"></i> Send OTP
+            </button>
+
+            <div class="otp-section" style="display: none;">
+                <input type="text" id="otpCode" placeholder="Enter 6-digit OTP" inputmode="numeric" aria-label="6-digit OTP code">
+                <button type="button" class="btn btn-secondary" onclick="verifyOTP()">Verify</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- ===================== Google First-Login Profile Completion Modal ===================== -->
+<div id="googleProfileModal" class="modal" role="dialog" aria-modal="true" aria-labelledby="googleProfileModalTitle">
+    <div class="modal-content">
+        <span class="close-modal" id="googleProfileModalClose" role="button" tabindex="0" aria-label="Close profile setup dialog">&times;</span>
+        <h2 id="googleProfileModalTitle"><i class="fab fa-google" aria-hidden="true"></i> Almost there</h2>
+        <p>Welcome! Confirm your username and profile picture to finish setting up your account.</p>
+
+        <div class="google-avatar-row">
+            <img id="googleAvatarPreview" src="" alt="Your Google profile picture" loading="lazy">
+        </div>
+
+        <div class="avatar-choice-row">
+            <button type="button" class="avatar-choice-btn active" id="useGooglePhotoBtn">Use Google photo</button>
+            <label class="avatar-choice-btn" for="googleProfilePicFile" tabindex="0">Choose another</label>
+            <input type="file" id="googleProfilePicFile" accept="image/*" style="display:none;" aria-label="Upload a different profile picture">
+        </div>
+
+        <div class="form-control">
+            <input type="text" id="googleUsername" required autocomplete="username" minlength="3" aria-label="Username" aria-describedby="googleUsernameError">
+            <label aria-hidden="true"><span>U</span><span>s</span><span>e</span><span>r</span><span>n</span><span>a</span><span>m</span><span>e</span></label>
+            <i class="fas fa-user input-icon" aria-hidden="true"></i>
+            <span id="googleUsernameError" class="error-message" role="alert" aria-live="polite"></span>
+        </div>
+
+        <button type="button" class="btn btn-primary" id="googleContinueBtn">
+            <i class="fas fa-arrow-right" aria-hidden="true"></i>
+            <span>Continue to Qonvo</span>
+            <div class="btn-loader" style="display: none;" aria-hidden="true"></div>
+        </button>
+    </div>
+</div>
+
+<!-- Loader -->
+<div id="loader" class="loader-overlay" role="status" aria-live="polite">
+    <div class="loader-dots" aria-hidden="true"><span></span><span></span><span></span></div>
+    <p>Loading...</p>
+</div>
+
+<!-- Toast Container -->
+<div id="toastContainer" class="toast-container" aria-live="polite"></div>
+
+<script type="module">
+/* ===================================================================
+   THEME
+   =================================================================== */
+const themeToggle = document.getElementById('themeToggle');
+const themeIcon = document.getElementById('themeIcon');
+const htmlEl = document.documentElement;
+
+function applyTheme(theme) {
+    htmlEl.setAttribute('data-theme', theme);
+    themeIcon.className = theme === 'dark' ? 'fas fa-moon' : 'fas fa-sun';
+    themeToggle.setAttribute('aria-pressed', theme === 'light' ? 'true' : 'false');
+    themeToggle.setAttribute('aria-label', theme === 'dark' ? 'Switch to light theme' : 'Switch to dark theme');
+    localStorage.setItem('qonvoTheme', theme);
+}
+applyTheme(localStorage.getItem('qonvoTheme') || 'dark');
+themeToggle.addEventListener('click', () => {
+    const next = htmlEl.getAttribute('data-theme') === 'dark' ? 'light' : 'dark';
+    applyTheme(next);
+});
+
+/* ===================================================================
+   DEEP LINK — hands a verified session back to the Expo/RN app.
+   The app must still verify auth.currentUser; this is a trigger only.
+   =================================================================== */
+const DEEP_LINK_SCHEME = "qonvo";
+function buildAuthDeepLink(user) {
+    return `${DEEP_LINK_SCHEME}://auth-callback?user=${encodeURIComponent(JSON.stringify(user))}`;
+}
+function redirectToApp(user) {
+    window.location.href = buildAuthDeepLink(user);
+}
+
+function getDefaultAvatar(name) {
+    const label = (name || "Qonvo User").trim() || "Qonvo User";
+    return `https://ui-avatars.com/api/?name=${encodeURIComponent(label)}&background=F5C542&color=121212&bold=true&size=256`;
+}
+
+/* ===================================================================
+   TABS
+   =================================================================== */
+const tabLogin = document.getElementById('tabLogin');
+const tabRegister = document.getElementById('tabRegister');
+const loginPanel = document.getElementById('loginPanel');
+const registerPanel = document.getElementById('registerPanel');
+
+function activateTab(tab) {
+    [tabLogin, tabRegister].forEach(t => {
+        t.classList.remove('active');
+        t.setAttribute('aria-selected', 'false');
+    });
+    [loginPanel, registerPanel].forEach(p => p.classList.remove('active'));
+    tab.classList.add('active');
+    tab.setAttribute('aria-selected', 'true');
+    document.getElementById(tab.dataset.target).classList.add('active');
+}
+tabLogin.addEventListener('click', () => activateTab(tabLogin));
+tabRegister.addEventListener('click', () => activateTab(tabRegister));
+// Keyboard support for the tab role (Enter/Space, and arrow keys between tabs)
+[tabLogin, tabRegister].forEach((tab, idx) => {
+    tab.addEventListener('keydown', (e) => {
+        if (e.key === 'Enter' || e.key === ' ') {
+            e.preventDefault();
+            activateTab(tab);
+        } else if (e.key === 'ArrowRight' || e.key === 'ArrowLeft') {
+            e.preventDefault();
+            const other = idx === 0 ? tabRegister : tabLogin;
+            activateTab(other);
+            other.focus();
+        }
+    });
+});
+
+/* ===================================================================
+   PASSWORD VISIBILITY TOGGLES (mouse + keyboard accessible)
+   =================================================================== */
+function togglePasswordVisibility(icon) {
+    const input = document.getElementById(icon.dataset.target);
+    if (!input) return;
+    const isPassword = input.type === 'password';
+    input.type = isPassword ? 'text' : 'password';
+    icon.classList.toggle('fa-eye');
+    icon.classList.toggle('fa-eye-slash');
+    icon.setAttribute('aria-label', isPassword ? 'Hide password' : 'Show password');
+    icon.setAttribute('aria-pressed', isPassword ? 'true' : 'false');
+}
+document.querySelectorAll('.toggle-visibility').forEach(icon => {
+    icon.addEventListener('click', () => togglePasswordVisibility(icon));
+    icon.addEventListener('keydown', (e) => {
+        if (e.key === 'Enter' || e.key === ' ') {
+            e.preventDefault();
+            togglePasswordVisibility(icon);
+        }
+    });
+});
+
+/* ===================================================================
+   LABEL LETTER ANIMATION (applies to any label already split into spans)
+   =================================================================== */
+window.addEventListener('load', () => {
+    const container = document.querySelector('.container');
+    if (container) container.style.opacity = 1;
+});
+
+/* ===================================================================
+   FIREBASE
+   =================================================================== */
+import { initializeApp } from "https://www.gstatic.com/firebasejs/10.7.0/firebase-app.js";
+import {
+    getAuth,
+    GoogleAuthProvider,
+    signInWithPopup,
+    onAuthStateChanged,
+    createUserWithEmailAndPassword,
+    signInWithEmailAndPassword,
+    updateProfile
+} from "https://www.gstatic.com/firebasejs/10.7.0/firebase-auth.js";
+import {
+    getFirestore,
+    doc,
+    setDoc,
+    getDoc
+} from "https://www.gstatic.com/firebasejs/10.7.0/firebase-firestore.js";
+import {
+    getStorage,
+    ref,
+    uploadBytes,
+    getDownloadURL
+} from "https://www.gstatic.com/firebasejs/10.7.0/firebase-storage.js";
+
+// NOTE: left exactly as provided in the source project. Swap for your real
+// Qonvo Firebase project credentials before shipping — this still points at
+// the old "crunck-app" project.
+const firebaseConfig = {
+    apiKey: "AIzaSyBW0Sz7TODfa8tQJTfNUaLhfK9qJhdA1yE",
+    authDomain: "crunck-app.firebaseapp.com",
+    projectId: "crunck-app",
+    storageBucket: "crunck-app.firebasestorage.app",
+    messagingSenderId: "475953302982",
+    appId: "1:475953302982:web:607e08379adb12f985f6c7",
+    measurementId: "G-7ZQ20HK4SD"
+};
+
+const app = initializeApp(firebaseConfig);
+const auth = getAuth(app);
+const db = getFirestore(app);
+let storage = null;
+try { storage = getStorage(app); } catch (e) { console.warn("Storage unavailable:", e); }
+
+const googleProvider = new GoogleAuthProvider();
+googleProvider.setCustomParameters({ prompt: 'select_account' });
+
+window.auth = auth;
+window.db = db;
+
+/* ===================================================================
+   LOGIN PERSISTENCE (mirrors what the RN app should do on launch with
+   onAuthStateChanged — here it just makes sure this bridge page never
+   traps an already-authenticated user behind the form)
+   =================================================================== */
+let sessionHandled = false;
+onAuthStateChanged(auth, (user) => {
+    if (user && !sessionHandled) {
+        sessionHandled = true;
+        const cached = localStorage.getItem("qonvoUser");
+        if (cached) {
+            try {
+                redirectToApp(JSON.parse(cached));
+                return;
+            } catch (e) { /* fall through */ }
+        }
+        redirectToApp({
+            userId: user.uid,
+            username: user.displayName || "Qonvo User",
+            displayName: user.displayName || "Qonvo User",
+            email: user.email,
+            photoURL: user.photoURL || getDefaultAvatar(user.displayName)
+        });
+    }
+});
+
+/* ===================================================================
+   COUNTRY CODES
+   Performance fix: the original fetched the country list twice (once
+   per <select>). It's now fetched once and cached, then reused for
+   both the register form and the phone-login modal.
+   =================================================================== */
+let cachedCountryCodes = null;
+let countryCodesPromise = null;
+
+async function fetchCountryCodes() {
+    if (cachedCountryCodes) return cachedCountryCodes;
+    if (countryCodesPromise) return countryCodesPromise;
+
+    countryCodesPromise = (async () => {
+        try {
+            const response = await fetch('https://restcountries.com/v3.1/all?fields=name,cca2,idd,flags');
+            const countries = await response.json();
+            cachedCountryCodes = countries
+                .filter(c => c.idd?.root && c.idd?.suffixes?.[0])
+                .map(c => ({ code: c.idd.root + c.idd.suffixes[0], country: c.name.common }))
+                .sort((a, b) => a.country.localeCompare(b.country));
+        } catch (error) {
+            console.error('Error fetching countries:', error);
+            cachedCountryCodes = getFallbackCountryCodes();
+        }
+        return cachedCountryCodes;
+    })();
+
+    return countryCodesPromise;
+}
+
+function getFallbackCountryCodes() {
+    return [
+        { code: "+93", country: "Afghanistan" }, { code: "+355", country: "Albania" },
+        { code: "+213", country: "Algeria" }, { code: "+54", country: "Argentina" },
+        { code: "+61", country: "Australia" }, { code: "+43", country: "Austria" },
+        { code: "+880", country: "Bangladesh" }, { code: "+32", country: "Belgium" },
+        { code: "+55", country: "Brazil" }, { code: "+1", country: "Canada" },
+        { code: "+86", country: "China" }, { code: "+57", country: "Colombia" },
+        { code: "+45", country: "Denmark" }, { code: "+20", country: "Egypt" },
+        { code: "+358", country: "Finland" }, { code: "+33", country: "France" },
+        { code: "+49", country: "Germany" }, { code: "+30", country: "Greece" },
+        { code: "+852", country: "Hong Kong" }, { code: "+91", country: "India" },
+        { code: "+62", country: "Indonesia" }, { code: "+98", country: "Iran" },
+        { code: "+353", country: "Ireland" }, { code: "+972", country: "Israel" },
+        { code: "+39", country: "Italy" }, { code: "+81", country: "Japan" },
+        { code: "+254", country: "Kenya" }, { code: "+60", country: "Malaysia" },
+        { code: "+52", country: "Mexico" }, { code: "+31", country: "Netherlands" },
+        { code: "+64", country: "New Zealand" }, { code: "+234", country: "Nigeria" },
+        { code: "+47", country: "Norway" }, { code: "+92", country: "Pakistan" },
+        { code: "+63", country: "Philippines" }, { code: "+48", country: "Poland" },
+        { code: "+351", country: "Portugal" }, { code: "+7", country: "Russia" },
+        { code: "+966", country: "Saudi Arabia" }, { code: "+65", country: "Singapore" },
+        { code: "+27", country: "South Africa" }, { code: "+82", country: "South Korea" },
+        { code: "+34", country: "Spain" }, { code: "+94", country: "Sri Lanka" },
+        { code: "+46", country: "Sweden" }, { code: "+41", country: "Switzerland" },
+        { code: "+886", country: "Taiwan" }, { code: "+66", country: "Thailand" },
+        { code: "+90", country: "Turkey" }, { code: "+971", country: "United Arab Emirates" },
+        { code: "+44", country: "United Kingdom" }, { code: "+1", country: "United States" },
+        { code: "+84", country: "Vietnam" }, { code: "+263", country: "Zimbabwe" }
+    ];
+}
+
+async function populateCountrySelect(selectEl) {
+    if (!selectEl) return;
+    selectEl.innerHTML = '<option value="" disabled selected>🌍 Code</option>';
+    const countries = await fetchCountryCodes();
+    countries.forEach(country => {
+        const option = document.createElement("option");
+        option.value = country.code;
+        option.textContent = `${country.country} (${country.code})`;
+        selectEl.appendChild(option);
+    });
+}
+document.addEventListener('DOMContentLoaded', () => {
+    populateCountrySelect(document.getElementById("regCountryCode"));
+    populateCountrySelect(document.getElementById("modalCountryCode"));
+});
+
+/* ===================================================================
+   AVATAR PREVIEW (registration form)
+   =================================================================== */
+const regAvatarPreview = document.getElementById('regAvatarPreview');
+regAvatarPreview.src = getDefaultAvatar('New User');
+
+const regProfilePicInput = document.getElementById('regProfilePic');
+let regProfilePicFile = null;
+regProfilePicInput.addEventListener('change', (e) => {
+    const file = e.target.files[0];
+    if (!file) return;
+    regProfilePicFile = file;
+    const reader = new FileReader();
+    reader.onload = (ev) => { regAvatarPreview.src = ev.target.result; };
+    reader.readAsDataURL(file);
+});
+
+// Keep the default avatar preview in sync with the typed username
+document.getElementById('regUsername').addEventListener('input', (e) => {
+    if (!regProfilePicFile) {
+        regAvatarPreview.src = getDefaultAvatar(e.target.value || 'New User');
+    }
+});
+
+async function uploadAvatarIfNeeded(uid, file) {
+    if (!file || !storage) return null;
+    try {
+        const storageRef = ref(storage, `profile_pictures/${uid}`);
+        await uploadBytes(storageRef, file);
+        return await getDownloadURL(storageRef);
+    } catch (e) {
+        console.warn("Profile picture upload failed, falling back to default avatar:", e);
+        return null;
+    }
+}
+
+/* ===================================================================
+   REGISTER FORM (Email & Password)
+   =================================================================== */
+const registerForm = document.getElementById('registerForm');
+const message = document.getElementById('message');
+
+registerForm.addEventListener('submit', async (e) => {
+    e.preventDefault();
+
+    const username = document.getElementById('regUsername').value.trim();
+    const email = document.getElementById('regEmail').value.trim();
+    const password = document.getElementById('regPassword').value;
+    const confirmPassword = document.getElementById('regConfirmPassword').value;
+    const countryCodeSelect = document.getElementById('regCountryCode');
+    const countryCode = countryCodeSelect.value;
+    // Bug fix: strip spaces/dashes/parentheses so a naturally-formatted
+    // phone number (e.g. "071 234 5678") doesn't fail validation.
+    const rawPhone = document.getElementById('regPhone').value.trim();
+    const phoneNumber = rawPhone.replace(/[\s\-()]/g, '');
+    const acceptTerms = document.getElementById('regAcceptTerms').checked;
+
+    clearFieldErrors(['regUsername', 'regEmail', 'regPassword', 'regConfirmPassword', 'regPhone', 'regTerms']);
+
+    if (username.length < 3 || !/^[a-zA-Z0-9_]+$/.test(username)) {
+        setFieldError('regUsername', 'regUsernameError', 'Username must be 3+ characters (letters, numbers, _)');
+        return;
+    }
+    if (!/^\S+@\S+\.\S+$/.test(email)) {
+        setFieldError('regEmail', 'regEmailError', 'Enter a valid email address.');
+        return;
+    }
+    if (password.length < 6) {
+        setFieldError('regPassword', 'regPasswordError', 'Password must be at least 6 characters.');
+        return;
+    }
+    if (password !== confirmPassword) {
+        setFieldError('regConfirmPassword', 'regConfirmPasswordError', 'Passwords do not match.');
+        return;
+    }
+    if (!countryCode) {
+        showMessage('Please select your country code.', 'error');
+        return;
+    }
+    if (!/^\d{7,15}$/.test(phoneNumber)) {
+        setFieldError('regPhone', 'regPhoneError', 'Enter a valid phone number (7-15 digits).');
+        return;
+    }
+    if (!acceptTerms) {
+        setFieldError(null, 'regTermsError', 'You must accept the Terms and Privacy Policy.');
+        return;
+    }
+
+    try {
+        showLoader(true);
+        toggleBtnLoading('registerSubmitBtn', true);
+
+        const credential = await createUserWithEmailAndPassword(auth, email, password);
+        const uid = credential.user.uid;
+
+        const uploadedPhotoURL = await uploadAvatarIfNeeded(uid, regProfilePicFile);
+        const photoURL = uploadedPhotoURL || getDefaultAvatar(username);
+
+        await updateProfile(credential.user, { displayName: username, photoURL });
+
+        const newUser = {
+            uid, username, displayName: username, email,
+            phone: countryCode + phoneNumber, countryCode, phoneNumber,
+            photoURL, loginMethod: "password",
+            createdAt: new Date().toISOString(), lastSeen: new Date().toISOString(),
+            status: 'online', userId: uid
+        };
+
+        try { await setDoc(doc(db, "users", uid), newUser); }
+        catch (fsErr) { console.warn("Firestore unavailable, continuing with auth-only user:", fsErr); }
+
+        const userData = { username, displayName: username, email, phone: newUser.phone, photoURL, userId: uid };
+        localStorage.setItem("qonvoUser", JSON.stringify(userData));
+        sessionHandled = true;
+
+        showMessage("Account created! Returning to app...", "success");
+        setTimeout(() => redirectToApp(userData), 1000);
+    } catch (err) {
+        console.error("Registration error:", err);
+        showMessage(friendlyAuthError(err), "error");
+    } finally {
+        showLoader(false);
+        toggleBtnLoading('registerSubmitBtn', false);
+    }
+});
+
+/* ===================================================================
+   LOGIN FORM (Email & Password)
+   =================================================================== */
+const loginForm = document.getElementById('loginForm');
+
+loginForm.addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const email = document.getElementById('loginEmail').value.trim();
+    const password = document.getElementById('loginPassword').value;
+
+    clearFieldErrors(['loginEmail', 'loginPassword']);
+
+    if (!/^\S+@\S+\.\S+$/.test(email)) {
+        setFieldError('loginEmail', 'loginEmailError', 'Enter a valid email address.');
+        return;
+    }
+    if (!password) {
+        setFieldError('loginPassword', 'loginPasswordError', 'Enter your password.');
+        return;
+    }
+
+    try {
+        showLoader(true);
+        toggleBtnLoading('loginSubmitBtn', true);
+
+        const credential = await signInWithEmailAndPassword(auth, email, password);
+        const user = credential.user;
+
+        const userDocSnap = await getDoc(doc(db, "users", user.uid)).catch(() => null);
+        const existing = userDocSnap && userDocSnap.exists() ? userDocSnap.data() : null;
+
+        const userData = {
+            username: existing?.displayName || user.displayName || "Qonvo User",
+            displayName: existing?.displayName || user.displayName || "Qonvo User",
+            email: user.email,
+            phone: existing?.phone || null,
+            photoURL: existing?.photoURL || user.photoURL || getDefaultAvatar(user.displayName),
+            userId: user.uid
+        };
+        localStorage.setItem("qonvoUser", JSON.stringify(userData));
+        sessionHandled = true;
+
+        showMessage("Login successful! Returning to app...", "success");
+        setTimeout(() => redirectToApp(userData), 1000);
+    } catch (err) {
+        console.error("Login error:", err);
+        showMessage(friendlyAuthError(err), "error");
+    } finally {
+        showLoader(false);
+        toggleBtnLoading('loginSubmitBtn', false);
+    }
+});
+
+/* ===================================================================
+   GOOGLE LOGIN (unchanged behaviour — kept exactly as provided)
+   First-time users are asked ONLY for a username, and can keep their
+   Google photo or upload another, then continue straight into the app.
+   =================================================================== */
+let pendingGoogleUser = null;
+let pendingGooglePhotoChoice = 'google'; // 'google' | 'custom'
+let pendingGoogleCustomFile = null;
+let googleLoginTriggerEl = null;
+
+window.handleGoogleLogin = async function () {
+    googleLoginTriggerEl = document.activeElement;
+    try {
+        showLoader(true);
+        const result = await signInWithPopup(auth, googleProvider);
+        const user = result.user;
+
+        const userDocRef = doc(db, "users", user.uid);
+        const userDoc = await getDoc(userDocRef).catch(() => null);
+
+        if (userDoc && userDoc.exists()) {
+            const existingUser = userDoc.data();
+            const userData = {
+                username: existingUser.displayName || user.displayName,
+                displayName: existingUser.displayName || user.displayName,
+                email: user.email,
+                photoURL: existingUser.photoURL || user.photoURL || getDefaultAvatar(user.displayName),
+                userId: user.uid
+            };
+            localStorage.setItem("qonvoUser", JSON.stringify(userData));
+            sessionHandled = true;
+            showMessage("Login successful! Returning to app...", "success");
+            redirectToApp(userData);
+            return;
+        }
+
+        // First login — ask only for username + photo choice, nothing else.
+        pendingGoogleUser = user;
+        openGoogleProfileModal(user);
+    } catch (error) {
+        console.error("Google login error:", error);
+        if (error.code === 'auth/popup-closed-by-user') {
+            showMessage("Login cancelled. Please try again.", "info");
+        } else if (error.code === 'auth/popup-blocked') {
+            showMessage("Popup was blocked. Please allow popups.", "error");
+        } else if (error.code === 'auth/unauthorized-domain') {
+            showMessage(`Please add "${window.location.hostname}" to Firebase authorized domains.`, "error");
+        } else {
+            showMessage("Login failed: " + error.message, "error");
+        }
+    } finally {
+        showLoader(false);
+    }
+};
+
+function openGoogleProfileModal(user) {
+    const modal = document.getElementById('googleProfileModal');
+    const preview = document.getElementById('googleAvatarPreview');
+    const usernameInput = document.getElementById('googleUsername');
+
+    pendingGooglePhotoChoice = 'google';
+    pendingGoogleCustomFile = null;
+    preview.src = user.photoURL || getDefaultAvatar(user.displayName);
+    usernameInput.value = user.displayName || '';
+    document.getElementById('useGooglePhotoBtn').classList.add('active');
+
+    modal.style.display = 'flex';
+    // Accessibility: move focus into the dialog when it opens.
+    usernameInput.focus();
+}
+window.closeGoogleProfileModal = function () {
+    document.getElementById('googleProfileModal').style.display = 'none';
+    if (googleLoginTriggerEl) googleLoginTriggerEl.focus();
+};
+
+document.getElementById('googleProfileModalClose').addEventListener('click', window.closeGoogleProfileModal);
+document.getElementById('googleProfileModalClose').addEventListener('keydown', (e) => {
+    if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); window.closeGoogleProfileModal(); }
+});
+
+document.getElementById('useGooglePhotoBtn').addEventListener('click', () => {
+    pendingGooglePhotoChoice = 'google';
+    pendingGoogleCustomFile = null;
+    document.getElementById('useGooglePhotoBtn').classList.add('active');
+    if (pendingGoogleUser) {
+        document.getElementById('googleAvatarPreview').src = pendingGoogleUser.photoURL || getDefaultAvatar(pendingGoogleUser.displayName);
+    }
+});
+
+document.getElementById('googleProfilePicFile').addEventListener('change', (e) => {
+    const file = e.target.files[0];
+    if (!file) return;
+    pendingGooglePhotoChoice = 'custom';
+    pendingGoogleCustomFile = file;
+    document.getElementById('useGooglePhotoBtn').classList.remove('active');
+    const reader = new FileReader();
+    reader.onload = (ev) => { document.getElementById('googleAvatarPreview').src = ev.target.result; };
+    reader.readAsDataURL(file);
+});
+
+document.getElementById('googleContinueBtn').addEventListener('click', async () => {
+    if (!pendingGoogleUser) return;
+    const usernameInput = document.getElementById('googleUsername');
+    const username = usernameInput.value.trim();
+
+    if (username.length < 3 || !/^[a-zA-Z0-9_ ]+$/.test(username)) {
+        setFieldError('googleUsername', 'googleUsernameError', 'Enter a valid username (3+ characters).');
+        return;
+    }
+
+    const user = pendingGoogleUser;
+    toggleBtnLoading('googleContinueBtn', true);
+    showLoader(true);
+
+    try {
+        let photoURL = user.photoURL || getDefaultAvatar(username);
+        if (pendingGooglePhotoChoice === 'custom' && pendingGoogleCustomFile) {
+            const uploaded = await uploadAvatarIfNeeded(user.uid, pendingGoogleCustomFile);
+            if (uploaded) photoURL = uploaded;
+        }
+
+        const newUser = {
+            uid: user.uid, username, displayName: username, email: user.email,
+            photoURL, loginMethod: "google",
+            createdAt: new Date().toISOString(), lastSeen: new Date().toISOString(),
+            status: 'online', userId: user.uid
+        };
+
+        try { await setDoc(doc(db, "users", user.uid), newUser); }
+        catch (fsErr) { console.warn("Firestore unavailable, continuing with auth-only user:", fsErr); }
+
+        try { await updateProfile(user, { displayName: username, photoURL }); }
+        catch (profErr) { console.warn("Could not update Firebase profile:", profErr); }
+
+        const userData = { username, displayName: username, email: user.email, photoURL, userId: user.uid };
+        localStorage.setItem("qonvoUser", JSON.stringify(userData));
+        sessionHandled = true;
+
+        window.closeGoogleProfileModal();
+        showMessage("All set! Returning to app...", "success");
+        redirectToApp(userData);
+    } catch (err) {
+        console.error("Error finishing Google profile:", err);
+        showMessage("Something went wrong finishing your profile. Please try again.", "error");
+    } finally {
+        toggleBtnLoading('googleContinueBtn', false);
+        showLoader(false);
+    }
+});
+
+/* ===================================================================
+   PHONE LOGIN MODAL (UI only — matches "prepare the UI" requirement)
+   =================================================================== */
+let phoneLoginTriggerEl = null;
+window.showPhoneLogin = function () {
+    phoneLoginTriggerEl = document.activeElement;
+    const modal = document.getElementById('phoneModal');
+    modal.style.display = 'flex';
+    const firstInput = document.getElementById('modalCountryCode');
+    if (firstInput) firstInput.focus();
+};
+window.closePhoneModal = function () {
+    document.getElementById('phoneModal').style.display = 'none';
+    if (phoneLoginTriggerEl) phoneLoginTriggerEl.focus();
+};
+window.sendOTP = function () { showMessage('Phone login is coming soon!', 'info'); };
+window.verifyOTP = function () { showMessage('OTP verification is coming soon!', 'info'); };
+
+document.getElementById('phoneModalClose').addEventListener('click', window.closePhoneModal);
+document.getElementById('phoneModalClose').addEventListener('keydown', (e) => {
+    if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); window.closePhoneModal(); }
+});
+
+window.addEventListener('click', (event) => {
+    ['phoneModal', 'googleProfileModal'].forEach(id => {
+        const modal = document.getElementById(id);
+        if (event.target === modal) modal.style.display = 'none';
+    });
+});
+
+// Accessibility/UX improvement: Escape key closes whichever modal is open.
+window.addEventListener('keydown', (event) => {
+    if (event.key !== 'Escape') return;
+    const phoneModal = document.getElementById('phoneModal');
+    const googleModal = document.getElementById('googleProfileModal');
+    if (phoneModal.style.display === 'flex') window.closePhoneModal();
+    if (googleModal.style.display === 'flex') window.closeGoogleProfileModal();
+});
+
+/* ===================================================================
+   HELPERS
+   =================================================================== */
+function showMessage(text, type = "info") {
+    message.innerText = text;
+    message.className = `message-${type}`;
+    message.style.display = 'block';
+    if (type === "success") {
+        setTimeout(() => { message.innerText = ""; message.style.display = 'none'; }, 3000);
+    }
+}
+
+function showLoader(show) {
+    document.getElementById("loader").style.display = show ? "flex" : "none";
+}
+
+function toggleBtnLoading(btnId, loading) {
+    const btn = document.getElementById(btnId);
+    if (!btn) return;
+    const loader = btn.querySelector('.btn-loader');
+    const label = btn.querySelector('span');
+    btn.disabled = loading;
+    if (loader) loader.style.display = loading ? 'inline-block' : 'none';
+    if (label) label.style.visibility = loading ? 'hidden' : 'visible';
+}
+
+// Accessibility improvement: also toggles aria-invalid on the related
+// input (when an inputId is supplied) so assistive tech announces the
+// invalid state, not just the visual red border.
+function setFieldError(inputId, errorId, text) {
+    const el = document.getElementById(errorId);
+    if (el) { el.textContent = text; el.style.display = 'block'; }
+    if (inputId) {
+        const input = document.getElementById(inputId);
+        if (input) input.setAttribute('aria-invalid', 'true');
+    }
+    showMessage(text, 'error');
+}
+
+function clearFieldErrors(ids) {
+    ids.forEach(id => {
+        const el = document.getElementById(id + 'Error');
+        if (el) { el.textContent = ''; el.style.display = 'none'; }
+        const input = document.getElementById(id);
+        if (input) input.removeAttribute('aria-invalid');
+    });
+}
+
+function friendlyAuthError(err) {
+    const code = err?.code || '';
+    if (code.includes('email-already-in-use')) return 'That email is already registered — try logging in instead.';
+    if (code.includes('invalid-credential') || code.includes('wrong-password') || code.includes('user-not-found')) return 'Incorrect email or password.';
+    if (code.includes('weak-password')) return 'Please choose a stronger password (6+ characters).';
+    if (code.includes('too-many-requests')) return 'Too many attempts — please wait a moment and try again.';
+    return err?.message || 'Something went wrong. Please try again.';
+}
+
+console.log("✅ Qonvo login initialized — deep-link handoff to mobile app enabled");
+</script>
+</body>
+</html>
