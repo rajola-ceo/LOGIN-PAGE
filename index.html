@@ -1002,6 +1002,21 @@ document.querySelectorAll('.toggle-visibility').forEach(icon => {
 });
 
 /* ===================================================================
+   AVATAR UPLOAD LABELS — keyboard activation
+   (tabindex="0" + :focus-visible styling was already in place for these,
+   but Enter/Space did not trigger the underlying file input on most
+   browsers since <label> isn't natively keyboard-activatable.)
+   =================================================================== */
+document.querySelectorAll('label.btn-upload, label.avatar-choice-btn[for]').forEach(label => {
+    label.addEventListener('keydown', (e) => {
+        if (e.key === 'Enter' || e.key === ' ') {
+            e.preventDefault();
+            label.click();
+        }
+    });
+});
+
+/* ===================================================================
    FIREBASE
    =================================================================== */
 import { initializeApp } from "https://www.gstatic.com/firebasejs/10.7.0/firebase-app.js";
