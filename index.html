@@ -622,7 +622,7 @@ html[data-theme="dark"] .google-btn { background: #ffffff; color: #333; }
 .toast.show { opacity: 1; transform: translateY(0); }
 .toast i { font-size: 20px; }
 
-/* ===================== Screen-reader only utility (new — used for status text, doesn't change visuals) ===================== */
+/* ===================== Screen-reader only utility ===================== */
 .sr-only {
     position: absolute;
     width: 1px; height: 1px;
@@ -810,7 +810,7 @@ html[data-theme="dark"] .google-btn { background: #ffffff; color: #333; }
     </div>
 </div>
 
-<!-- ===================== Phone Login Modal (UI only, not wired up yet) ===================== -->
+<!-- ===================== Phone Login Modal (UI only) ===================== -->
 <div id="phoneModal" class="modal" role="dialog" aria-modal="true" aria-labelledby="phoneModalTitle">
     <div class="modal-content">
         <span class="close-modal" id="phoneModalClose" role="button" tabindex="0" aria-label="Close phone login dialog">&times;</span>
@@ -902,15 +902,41 @@ themeToggle.addEventListener('click', () => {
 });
 
 /* ===================================================================
-   DEEP LINK — hands a verified session back to the Expo/RN app.
-   The app must still verify auth.currentUser; this is a trigger only.
+   DEEP LINK — sends user data back to the mobile app
    =================================================================== */
-const DEEP_LINK_SCHEME = "qonvo";
-function buildAuthDeepLink(user) {
-    return `${DEEP_LINK_SCHEME}://auth-callback?user=${encodeURIComponent(JSON.stringify(user))}`;
+function getRedirectUrl() {
+    // Check if we're in a mobile app context
+    const isMobile = /expo|react-native|qonvo/i.test(navigator.userAgent) || 
+                     window.location.href.includes('qonvo://');
+    
+    // If in mobile app, redirect to the app's deep link
+    if (isMobile || window.opener) {
+        return 'qonvo://auth-callback';
+    }
+    
+    // Default web redirect for testing
+    return window.location.origin + '/auth-callback';
 }
+
 function redirectToApp(user) {
-    window.location.href = buildAuthDeepLink(user);
+    const redirectUrl = getRedirectUrl();
+    const userData = {
+        _id: user.userId || user.uid,
+        name: user.username || user.displayName || "Qonvo User",
+        email: user.email,
+        picture: user.photoURL || getDefaultAvatar(user.username || user.displayName),
+        provider: user.loginMethod || 'password'
+    };
+    
+    const url = `${redirectUrl}?user=${encodeURIComponent(JSON.stringify(userData))}`;
+    
+    // For mobile deep links, try to redirect
+    if (redirectUrl.startsWith('qonvo://')) {
+        window.location.href = url;
+    } else {
+        // For web testing, open in new window or redirect
+        window.location.href = url;
+    }
 }
 
 function getDefaultAvatar(name) {
@@ -938,7 +964,6 @@ function activateTab(tab) {
 }
 tabLogin.addEventListener('click', () => activateTab(tabLogin));
 tabRegister.addEventListener('click', () => activateTab(tabRegister));
-// Keyboard support for the tab role (Enter/Space, and arrow keys between tabs)
 [tabLogin, tabRegister].forEach((tab, idx) => {
     tab.addEventListener('keydown', (e) => {
         if (e.key === 'Enter' || e.key === ' ') {
@@ -954,7 +979,7 @@ tabRegister.addEventListener('click', () => activateTab(tabRegister));
 });
 
 /* ===================================================================
-   PASSWORD VISIBILITY TOGGLES (mouse + keyboard accessible)
+   PASSWORD VISIBILITY TOGGLES
    =================================================================== */
 function togglePasswordVisibility(icon) {
     const input = document.getElementById(icon.dataset.target);
@@ -974,14 +999,6 @@ document.querySelectorAll('.toggle-visibility').forEach(icon => {
             togglePasswordVisibility(icon);
         }
     });
-});
-
-/* ===================================================================
-   LABEL LETTER ANIMATION (applies to any label already split into spans)
-   =================================================================== */
-window.addEventListener('load', () => {
-    const container = document.querySelector('.container');
-    if (container) container.style.opacity = 1;
 });
 
 /* ===================================================================
@@ -1010,9 +1027,6 @@ import {
     getDownloadURL
 } from "https://www.gstatic.com/firebasejs/10.7.0/firebase-storage.js";
 
-// NOTE: left exactly as provided in the source project. Swap for your real
-// Qonvo Firebase project credentials before shipping — this still points at
-// the old "crunck-app" project.
 const firebaseConfig = {
     apiKey: "AIzaSyBW0Sz7TODfa8tQJTfNUaLhfK9qJhdA1yE",
     authDomain: "crunck-app.firebaseapp.com",
@@ -1036,36 +1050,20 @@ window.auth = auth;
 window.db = db;
 
 /* ===================================================================
-   LOGIN PERSISTENCE (mirrors what the RN app should do on launch with
-   onAuthStateChanged — here it just makes sure this bridge page never
-   traps an already-authenticated user behind the form)
+   LOGIN PERSISTENCE - For web testing only
    =================================================================== */
 let sessionHandled = false;
 onAuthStateChanged(auth, (user) => {
-    if (user && !sessionHandled) {
+    if (user && !sessionHandled && !window.location.href.includes('auth-callback')) {
         sessionHandled = true;
-        const cached = localStorage.getItem("qonvoUser");
-        if (cached) {
-            try {
-                redirectToApp(JSON.parse(cached));
-                return;
-            } catch (e) { /* fall through */ }
-        }
-        redirectToApp({
-            userId: user.uid,
-            username: user.displayName || "Qonvo User",
-            displayName: user.displayName || "Qonvo User",
-            email: user.email,
-            photoURL: user.photoURL || getDefaultAvatar(user.displayName)
-        });
+        // If we're on the web and not in the mobile app, we might want to handle differently
+        // For mobile, we'll redirect through the app flow
+        console.log('User authenticated on web:', user.email);
     }
 });
 
 /* ===================================================================
    COUNTRY CODES
-   Performance fix: the original fetched the country list twice (once
-   per <select>). It's now fetched once and cached, then reused for
-   both the register form and the phone-login modal.
    =================================================================== */
 let cachedCountryCodes = null;
 let countryCodesPromise = null;
@@ -1117,7 +1115,6 @@ function getFallbackCountryCodes() {
         { code: "+27", country: "South Africa" }, { code: "+82", country: "South Korea" },
         { code: "+34", country: "Spain" }, { code: "+94", country: "Sri Lanka" },
         { code: "+46", country: "Sweden" }, { code: "+41", country: "Switzerland" },
-        { code: "+255", country: "Tanzania" },
         { code: "+886", country: "Taiwan" }, { code: "+66", country: "Thailand" },
         { code: "+90", country: "Turkey" }, { code: "+971", country: "United Arab Emirates" },
         { code: "+44", country: "United Kingdom" }, { code: "+1", country: "United States" },
@@ -1158,7 +1155,6 @@ regProfilePicInput.addEventListener('change', (e) => {
     reader.readAsDataURL(file);
 });
 
-// Keep the default avatar preview in sync with the typed username
 document.getElementById('regUsername').addEventListener('input', (e) => {
     if (!regProfilePicFile) {
         regAvatarPreview.src = getDefaultAvatar(e.target.value || 'New User');
@@ -1192,8 +1188,6 @@ registerForm.addEventListener('submit', async (e) => {
     const confirmPassword = document.getElementById('regConfirmPassword').value;
     const countryCodeSelect = document.getElementById('regCountryCode');
     const countryCode = countryCodeSelect.value;
-    // Bug fix: strip spaces/dashes/parentheses so a naturally-formatted
-    // phone number (e.g. "071 234 5678") doesn't fail validation.
     const rawPhone = document.getElementById('regPhone').value.trim();
     const phoneNumber = rawPhone.replace(/[\s\-()]/g, '');
     const acceptTerms = document.getElementById('regAcceptTerms').checked;
@@ -1252,12 +1246,21 @@ registerForm.addEventListener('submit', async (e) => {
         try { await setDoc(doc(db, "users", uid), newUser); }
         catch (fsErr) { console.warn("Firestore unavailable, continuing with auth-only user:", fsErr); }
 
-        const userData = { username, displayName: username, email, phone: newUser.phone, photoURL, userId: uid };
+        const userData = { 
+            userId: uid, 
+            username, 
+            displayName: username, 
+            email, 
+            phone: newUser.phone, 
+            photoURL,
+            loginMethod: "password"
+        };
+        
         localStorage.setItem("qonvoUser", JSON.stringify(userData));
         sessionHandled = true;
 
         showMessage("Account created! Returning to app...", "success");
-        setTimeout(() => redirectToApp(userData), 1000);
+        setTimeout(() => redirectToApp(userData), 1500);
     } catch (err) {
         console.error("Registration error:", err);
         showMessage(friendlyAuthError(err), "error");
@@ -1299,18 +1302,19 @@ loginForm.addEventListener('submit', async (e) => {
         const existing = userDocSnap && userDocSnap.exists() ? userDocSnap.data() : null;
 
         const userData = {
+            userId: user.uid,
             username: existing?.displayName || user.displayName || "Qonvo User",
             displayName: existing?.displayName || user.displayName || "Qonvo User",
             email: user.email,
             phone: existing?.phone || null,
             photoURL: existing?.photoURL || user.photoURL || getDefaultAvatar(user.displayName),
-            userId: user.uid
+            loginMethod: "password"
         };
         localStorage.setItem("qonvoUser", JSON.stringify(userData));
         sessionHandled = true;
 
         showMessage("Login successful! Returning to app...", "success");
-        setTimeout(() => redirectToApp(userData), 1000);
+        setTimeout(() => redirectToApp(userData), 1500);
     } catch (err) {
         console.error("Login error:", err);
         showMessage(friendlyAuthError(err), "error");
@@ -1321,12 +1325,10 @@ loginForm.addEventListener('submit', async (e) => {
 });
 
 /* ===================================================================
-   GOOGLE LOGIN (unchanged behaviour — kept exactly as provided)
-   First-time users are asked ONLY for a username, and can keep their
-   Google photo or upload another, then continue straight into the app.
+   GOOGLE LOGIN
    =================================================================== */
 let pendingGoogleUser = null;
-let pendingGooglePhotoChoice = 'google'; // 'google' | 'custom'
+let pendingGooglePhotoChoice = 'google';
 let pendingGoogleCustomFile = null;
 let googleLoginTriggerEl = null;
 
@@ -1343,20 +1345,21 @@ window.handleGoogleLogin = async function () {
         if (userDoc && userDoc.exists()) {
             const existingUser = userDoc.data();
             const userData = {
+                userId: user.uid,
                 username: existingUser.displayName || user.displayName,
                 displayName: existingUser.displayName || user.displayName,
                 email: user.email,
                 photoURL: existingUser.photoURL || user.photoURL || getDefaultAvatar(user.displayName),
-                userId: user.uid
+                loginMethod: "google"
             };
             localStorage.setItem("qonvoUser", JSON.stringify(userData));
             sessionHandled = true;
             showMessage("Login successful! Returning to app...", "success");
-            redirectToApp(userData);
+            setTimeout(() => redirectToApp(userData), 1500);
             return;
         }
 
-        // First login — ask only for username + photo choice, nothing else.
+        // First login — ask only for username + photo choice
         pendingGoogleUser = user;
         openGoogleProfileModal(user);
     } catch (error) {
@@ -1387,7 +1390,6 @@ function openGoogleProfileModal(user) {
     document.getElementById('useGooglePhotoBtn').classList.add('active');
 
     modal.style.display = 'flex';
-    // Accessibility: move focus into the dialog when it opens.
     usernameInput.focus();
 }
 window.closeGoogleProfileModal = function () {
@@ -1454,13 +1456,20 @@ document.getElementById('googleContinueBtn').addEventListener('click', async () 
         try { await updateProfile(user, { displayName: username, photoURL }); }
         catch (profErr) { console.warn("Could not update Firebase profile:", profErr); }
 
-        const userData = { username, displayName: username, email: user.email, photoURL, userId: user.uid };
+        const userData = { 
+            userId: user.uid,
+            username, 
+            displayName: username, 
+            email: user.email, 
+            photoURL,
+            loginMethod: "google"
+        };
         localStorage.setItem("qonvoUser", JSON.stringify(userData));
         sessionHandled = true;
 
         window.closeGoogleProfileModal();
         showMessage("All set! Returning to app...", "success");
-        redirectToApp(userData);
+        setTimeout(() => redirectToApp(userData), 1500);
     } catch (err) {
         console.error("Error finishing Google profile:", err);
         showMessage("Something went wrong finishing your profile. Please try again.", "error");
@@ -1471,7 +1480,7 @@ document.getElementById('googleContinueBtn').addEventListener('click', async () 
 });
 
 /* ===================================================================
-   PHONE LOGIN MODAL (UI only — matches "prepare the UI" requirement)
+   PHONE LOGIN MODAL (UI only)
    =================================================================== */
 let phoneLoginTriggerEl = null;
 window.showPhoneLogin = function () {
@@ -1500,7 +1509,6 @@ window.addEventListener('click', (event) => {
     });
 });
 
-// Accessibility/UX improvement: Escape key closes whichever modal is open.
 window.addEventListener('keydown', (event) => {
     if (event.key !== 'Escape') return;
     const phoneModal = document.getElementById('phoneModal');
@@ -1535,9 +1543,6 @@ function toggleBtnLoading(btnId, loading) {
     if (label) label.style.visibility = loading ? 'hidden' : 'visible';
 }
 
-// Accessibility improvement: also toggles aria-invalid on the related
-// input (when an inputId is supplied) so assistive tech announces the
-// invalid state, not just the visual red border.
 function setFieldError(inputId, errorId, text) {
     const el = document.getElementById(errorId);
     if (el) { el.textContent = text; el.style.display = 'block'; }
